@@ -4188,10 +4188,171 @@ button,
 }
 
 /* ==========================================================================
-   UNIFIED KUMANDA TAB (PC + VESTEL TV)
+   UNIFIED KUMANDA TAB (PC + MULTI-BRAND SMART TV)
    ========================================================================== */
 .kumanda-pane {
   gap: 0.75rem;
+}
+
+.smarttv-brand-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: 0.85rem;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-subtle);
+}
+
+.smarttv-brand-seg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 2.35rem;
+  padding: 0.35rem 0.4rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: background-color 150ms var(--ease-out), color 150ms ease,
+    transform 100ms var(--ease-out), box-shadow 150ms ease;
+}
+
+.smarttv-brand-seg:active {
+  transform: scale(0.96);
+}
+
+.smarttv-brand-seg.is-active {
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  box-shadow: var(--shadow-tactile);
+}
+
+.smarttv-brand-seg:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
+.smarttv-brand-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: transparent;
+  flex-shrink: 0;
+}
+
+.smarttv-brand-dot.is-online {
+  background: #22c55e;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.55);
+}
+
+.smarttv-connect-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.smarttv-field-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.smarttv-field-hint {
+  font-size: 0.72rem;
+  line-height: 1.38;
+  color: var(--text-muted);
+}
+
+.smarttv-field-error {
+  margin: 0.1rem 0 0;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--accent-warm);
+}
+
+.smarttv-discovered-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.smarttv-discovered-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.smarttv-discovered-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.smarttv-device-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 100ms ease-out;
+}
+
+.smarttv-device-chip:active {
+  transform: scale(0.98);
+}
+
+.smarttv-device-chip.is-active {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+}
+
+.smarttv-device-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.smarttv-device-meta strong {
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.smarttv-device-meta small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.smarttv-vol-hint {
+  margin: 0.35rem 0 0.15rem;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.smarttv-subkeys-row {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .kumanda-tv-bar {

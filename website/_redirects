@@ -1,2 +1,4 @@
-# Cloudflare Pages redirects (update target URL once Polar.sh checkout link is live)
+# Cloudflare Pages redirects
+# Free Beta mode: payments and Polar.sh checkout are paused.
+# Re-enable /pro once checkout goes live:
 # /pro  https://buy.polar.sh/polar_cl_REPLACE_WITH_YOUR_LINK  302

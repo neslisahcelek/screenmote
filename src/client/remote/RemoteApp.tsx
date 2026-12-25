@@ -538,6 +538,7 @@ export function RemoteApp() {
             volume={serverState.volume}
             muted={serverState.muted}
             activeTabCandidate={serverState.activeTabCandidate}
+            locale={locale}
             sendCommand={sendCommand}
             triggerFeedback={triggerFeedback}
           />
