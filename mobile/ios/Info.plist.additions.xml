@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  ScreenMote — iOS Info.plist Additions (Apple App Store Guideline 5.1.1 & ATS Compliance)
+
+  Merge the entries inside <dict> below into `ios/App/App/Info.plist` after running
+  `npx cap add ios`.
+
+  SECURITY INVARIANTS:
+  1. NSLocalNetworkUsageDescription MUST clearly explain local Wi-Fi discovery of
+     the user's PC/Mac companion and LAN-connected Smart TVs.
+  2. NSBonjourServices MUST declare every mDNS service type browsed by NWBrowser.
+  3. NSAppTransportSecurity MUST use NSAllowsLocalNetworking = true and MUST NEVER
+     enable blanket NSAllowsArbitraryLoads = true.
+-->
+<plist version="1.0">
+<dict>
+  <!-- Apple Guideline 5.1.1: Purpose string for Local Network privacy prompt -->
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>ScreenMote uses your local Wi-Fi network to discover and connect directly to your PC, Mac, and compatible Smart TVs for remote control, trackpad input, and media playback. No data is sent to external cloud servers.</string>
+
+  <!-- Apple Guideline 5.1.1: Bonjour / mDNS services discovered on the local LAN -->
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_screenmote._tcp</string>
+    <string>_googlecast._tcp</string>
+    <string>_androidtvremote2._tcp</string>
+  </array>
+
+  <!-- App Transport Security: Local LAN networking ONLY — NEVER blanket NSAllowsArbitraryLoads -->
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+    <key>NSAllowsArbitraryLoads</key>
+    <false/>
+  </dict>
+
+  <!-- Native Edge-to-Edge Status Bar & HIG Appearance -->
+  <key>UIViewControllerBasedStatusBarAppearance</key>
+  <true/>
+  <key>UIStatusBarStyle</key>
+  <string>UIStatusBarStyleLightContent</string>
+</dict>
+</plist>

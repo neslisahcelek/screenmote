@@ -1,0 +1,1455 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Mouse,
+  Clapperboard,
+  Gamepad2,
+  Monitor,
+  Sun,
+  Moon,
+  Tv,
+  Pause,
+  Play,
+  ExternalLink,
+  Trash2,
+  Undo2,
+  Volume2,
+  VolumeX,
+  BookmarkCheck,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  Sparkles,
+  Clock,
+  RotateCw,
+  RotateCcw,
+  LayoutGrid,
+  Bookmark,
+  Check,
+  SlidersHorizontal,
+  Eye,
+  EyeOff,
+  Plus,
+  Film
+} from 'lucide-react';
+import { useWsClient } from '../hooks/useWsClient.js';
+import { useThemeScheme } from '../hooks/useThemeScheme.js';
+import { useLocale } from '../hooks/useLocale.js';
+import { useNativeBridge } from '../hooks/useNativeBridge.js';
+import {
+  ProUpgradeModal,
+  type ProLicensePublicState
+} from '../components/ProUpgradeModal.js';
+import { getLocalizedPlayerStatus } from '../../shared/i18n.js';
+import { extractYouTubeVideoId } from '../../shared/protocol.js';
+import { DEFAULT_TV_SECTIONS } from '../../shared/shortcuts.js';
+import { resolveShortcutIconUrl } from '../../shared/platformIcons.js';
+import type { ShortcutItem, YouTubeSearchResult } from '../../shared/types.js';
+import type { YouTubeSearchResponse } from '../../server/youtube.js';
+import { TouchpadView } from './TouchpadView.js';
+import { RemoteControlsTab } from './RemoteControlsTab.js';
+
+function YouTubeIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2" y="4" width="20" height="16" rx="5" />
+      <polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+type RemoteTab = 'mouse' | 'youtube' | 'media' | 'controls';
+
+export function RemoteApp() {
+  const { connectionStatus, serverState, sendCommand, reconnectNow } = useWsClient('remote');
+  const { isDark, toggleScheme } = useThemeScheme();
+  const { locale, toggleLocale, t } = useLocale();
+  const { triggerHaptic } = useNativeBridge();
+  const [proModalOpen, setProModalOpen] = useState(false);
+  const [licenseState, setLicenseState] = useState<ProLicensePublicState | null>(null);
+
+  useEffect(() => {
+    fetch('/api/license')
+      .then((r) => r.json())
+      .then((data: { ok?: boolean; license?: ProLicensePublicState }) => {
+        if (data?.ok && data.license) {
+          setLicenseState(data.license);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const [activeTab, setActiveTab] = useState<RemoteTab>('mouse');
+  const [mediaSubTab, setMediaSubTab] = useState<'platforms' | 'bookmarks'>('bookmarks');
+  const [searchInput, setSearchInput] = useState('');
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchResults, setSearchResults] = useState<YouTubeSearchResult[]>([]);
+  const [searchError, setSearchError] = useState<{
+    message: string;
+    fallbackQuery: string;
+  } | null>(null);
+  const [bookmarkFilter, setBookmarkFilter] = useState('');
+  const [playlistVideos, setPlaylistVideos] = useState<YouTubeSearchResult[]>([]);
+  const [playlistId, setPlaylistId] = useState<string | null>(null);
+  const [showRemovedWatchLater, setShowRemovedWatchLater] = useState(false);
+  const [playlistError, setPlaylistError] = useState<string | null>(null);
+  const [playlistRefreshing, setPlaylistRefreshing] = useState(false);
+
+  const loadPlaylist = useCallback((forceRefresh = false) => {
+    if (forceRefresh) setPlaylistRefreshing(true);
+    const url = forceRefresh ? '/api/youtube/playlist?refresh=true' : '/api/youtube/playlist';
+    return fetch(url)
+      .then((r) => r.json())
+      .then((data: {
+        ok: boolean;
+        results?: YouTubeSearchResult[];
+        allResults?: YouTubeSearchResult[];
+        playlistId?: string | null;
+        errorMessage?: string;
+      }) => {
+        const all = data.ok ? (data.allResults ?? data.results ?? []) : [];
+        setPlaylistVideos(all);
+        if (data.playlistId) setPlaylistId(data.playlistId);
+        setPlaylistError(data.ok ? null : (data.errorMessage ?? 'Liste yüklenemedi.'));
+        if (forceRefresh) {
+          triggerFeedback(data.ok ? `Liste güncellendi (${all.length})` : 'Güncellenemedi');
+        }
+      })
+      .catch(() => {
+        setPlaylistError('Sonra İzle listesi yüklenemedi.');
+        if (forceRefresh) triggerFeedback('Bağlantı hatası');
+      })
+      .finally(() => {
+        setPlaylistRefreshing(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'youtube') return;
+    loadPlaylist(false);
+  }, [activeTab, loadPlaylist]);
+  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
+  const [remoteEditMode, setRemoteEditMode] = useState(false);
+  const [isShareSetupDismissed, setIsShareSetupDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('tv_hide_share_setup') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const triggerFeedback = (label: string) => {
+    setFeedbackToast(label);
+    window.setTimeout(() => {
+      setFeedbackToast((prev) => (prev === label ? null : prev));
+    }, 2000);
+  };
+
+  const deletedWatchLaterSet = useMemo(
+    () => new Set(serverState.deletedWatchLaterVideoIds ?? []),
+    [serverState.deletedWatchLaterVideoIds]
+  );
+  const visiblePlaylistItems = useMemo(
+    () => playlistVideos.filter((v) => !deletedWatchLaterSet.has(v.videoId)),
+    [playlistVideos, deletedWatchLaterSet]
+  );
+  const removedPlaylistItems = useMemo(
+    () => playlistVideos.filter((v) => deletedWatchLaterSet.has(v.videoId)),
+    [playlistVideos, deletedWatchLaterSet]
+  );
+
+  const handleRemoveWatchLater = useCallback(
+    (videoId: string, title?: string) => {
+      sendCommand({
+        type: 'REMOVE_WATCH_LATER',
+        videoId
+      });
+      triggerFeedback(`Video Sonra İzle'den kaldırıldı${title ? `: ${title.slice(0, 24)}...` : ''}`);
+    },
+    [sendCommand]
+  );
+
+  const handleRestoreWatchLater = useCallback(
+    (videoId: string, title?: string) => {
+      sendCommand({
+        type: 'RESTORE_WATCH_LATER',
+        videoId
+      });
+      triggerFeedback(`Video listeye geri eklendi${title ? `: ${title.slice(0, 24)}...` : ''}`);
+    },
+    [sendCommand]
+  );
+
+  const handleClearRemovedWatchLater = useCallback(() => {
+    sendCommand({
+      type: 'CLEAR_REMOVED_WATCH_LATER'
+    });
+    triggerFeedback('Kaldırılan tüm videolar geri yüklendi');
+  }, [sendCommand]);
+
+  const detectedDirectVideoId = useMemo(
+    () => extractYouTubeVideoId(searchInput),
+    [searchInput]
+  );
+
+  const sendDirectVideoToTv = (rawUrlOrId: string) => {
+    const videoId = extractYouTubeVideoId(rawUrlOrId);
+    if (!videoId) return false;
+
+    fetch(`/api/youtube/play?url=${encodeURIComponent(rawUrlOrId)}`).catch(() => {
+      sendCommand({
+        type: 'OPEN_YOUTUBE_EXTERNAL',
+        target: 'video',
+        queryOrVideoId: videoId
+      });
+    });
+
+    triggerFeedback('Video yeni YouTube sekmesinde açıldı');
+    setSearchInput('');
+    setActiveTab('mouse');
+    return true;
+  };
+
+  // Auto-play in 1 step if opened via /remote?play=<youtube-url> or /remote?url=<youtube-url>
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const shared =
+      params.get('play') || params.get('url') || params.get('v') || params.get('text');
+    if (shared && extractYouTubeVideoId(shared)) {
+      sendDirectVideoToTv(shared);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
+
+  const handlePlayDirectLink = () => {
+    if (!detectedDirectVideoId) return;
+    sendDirectVideoToTv(detectedDirectVideoId);
+  };
+
+  const handleSearchSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = searchInput.trim();
+    if (!trimmed) return;
+
+    // If user pasted a direct YouTube link and submitted, play it right away
+    const directId = extractYouTubeVideoId(trimmed);
+    if (directId) {
+      handlePlayDirectLink();
+      return;
+    }
+
+    setSearchLoading(true);
+    setSearchError(null);
+    try {
+      const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(trimmed)}`);
+      const data = (await res.json()) as YouTubeSearchResponse;
+      if (!data.ok) {
+        setSearchResults([]);
+        setSearchError({
+          message: data.errorMessage ?? 'YouTube araması yapılamadı.',
+          fallbackQuery: trimmed
+        });
+      } else {
+        setSearchResults(data.results);
+        if (data.results.length === 0) {
+          setSearchError({
+            message: 'Eşleşen gömülebilir YouTube videosu bulunamadı.',
+            fallbackQuery: trimmed
+          });
+        }
+      }
+    } catch {
+      setSearchError({
+        message: 'TV sunucusuna ulaşılamadı. Wi-Fi bağlantınızı kontrol edin.',
+        fallbackQuery: trimmed
+      });
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  const handleSelectVideo = (video: YouTubeSearchResult) => {
+    sendCommand({
+      type: 'OPEN_YOUTUBE_EXTERNAL',
+      target: 'video',
+      queryOrVideoId: video.videoId
+    });
+    triggerFeedback(`TV'de Açıldı: ${video.title.slice(0, 28)}`);
+  };
+
+  const handleShortcutTap = (item: ShortcutItem) => {
+    if (item.internalAction === 'youtube_home') {
+      setActiveTab('youtube');
+      return;
+    }
+    sendCommand({ type: 'OPEN_SHORTCUT', shortcutId: item.id });
+    triggerFeedback(`TV'de Açıldı: ${item.name}`);
+  };
+
+  const platforms = serverState.shortcuts.filter(
+    (s) => s.category === 'platform' && (remoteEditMode || !s.hidden)
+  );
+  const diziSites = serverState.shortcuts.filter(
+    (s) => s.category === 'dizi_site' && (remoteEditMode || !s.hidden)
+  );
+  const bookmarks = serverState.shortcuts.filter(
+    (s) => s.category === 'bookmark' && (remoteEditMode || !s.hidden)
+  );
+  const sections = (
+    serverState.sections && serverState.sections.length > 0
+      ? serverState.sections
+      : DEFAULT_TV_SECTIONS
+  ).filter((s) => s.id !== 'youtube_search');
+
+  const filteredBookmarks = useMemo(() => {
+    const q = bookmarkFilter.trim().toLowerCase();
+    if (!q) return bookmarks;
+    return bookmarks.filter(
+      (b) => b.name.toLowerCase().includes(q) || b.subtitle.toLowerCase().includes(q)
+    );
+  }, [bookmarks, bookmarkFilter]);
+
+  const isConnected = connectionStatus === 'connected';
+  const launchWithAntigravity = Boolean(serverState.launchAntigravityConfigured);
+
+  return (
+    <div className="remote-shell">
+      {/* Sticky iPhone Top Status Header */}
+      <header className="remote-header">
+        <div className="remote-topbar-row">
+          <div className="remote-title-group">
+            <span className="remote-app-icon">
+              <Tv size={16} strokeWidth={2.2} />
+            </span>
+            <div className="remote-title-text">
+              <h1 className="remote-title">{t('remoteTitle')}</h1>
+              <span className="remote-subtitle">
+                {serverState.tvConnectedCount > 0
+                  ? t('remoteTvOnline', { count: serverState.tvConnectedCount })
+                  : t('remoteTvOffline')}
+              </span>
+            </div>
+          </div>
+
+          <div className="remote-topbar-actions">
+            <button
+              type="button"
+              className="remote-theme-btn"
+              onClick={() => {
+                sendCommand({
+                  type: 'LAUNCH_DESKTOP',
+                  target: launchWithAntigravity ? 'all' : 'tv'
+                });
+                triggerFeedback(
+                  launchWithAntigravity
+                    ? 'Bilgisayarda TV & Antigravity açılıyor...'
+                    : 'Bilgisayarda TV açılıyor...'
+                );
+              }}
+              aria-label={
+                launchWithAntigravity
+                  ? "Bilgisayarda TV ve Antigravity'yi Başlat"
+                  : "Bilgisayarda TV'yi Başlat"
+              }
+              title={
+                launchWithAntigravity
+                  ? "Bilgisayarda TV ve Antigravity'yi Başlat"
+                  : "Bilgisayarda TV'yi Başlat"
+              }
+            >
+              <Monitor size={15} strokeWidth={2.2} />
+            </button>
+
+            <button
+              type="button"
+              className="remote-theme-btn"
+              onClick={() => {
+                triggerHaptic('selection');
+                setProModalOpen(true);
+              }}
+              aria-label="ScreenMote Pro"
+              title={licenseState?.isPro ? 'ScreenMote Pro Active' : 'Upgrade to ScreenMote Pro'}
+              style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.02em' }}
+            >
+              {licenseState?.isPro ? '★' : 'PRO'}
+            </button>
+
+            <button
+              type="button"
+              className="remote-theme-btn"
+              onClick={() => {
+                triggerHaptic('selection');
+                toggleLocale();
+              }}
+              aria-label={t('langSwitchLabel')}
+              title={t('langSwitchLabel')}
+              style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.02em' }}
+            >
+              {locale.toUpperCase()}
+            </button>
+
+            <button
+              type="button"
+              className="remote-theme-btn"
+              onClick={toggleScheme}
+              aria-label={isDark ? t('tvSwitchToLight') : t('tvSwitchToDark')}
+              title={isDark ? t('tvLightTheme') : t('tvDarkTheme')}
+            >
+              {isDark ? <Sun size={15} strokeWidth={2.2} /> : <Moon size={15} strokeWidth={2.2} />}
+            </button>
+
+            <button
+              type="button"
+              className={`remote-conn-badge ${isConnected ? 'is-online' : 'is-offline'}`}
+              onClick={reconnectNow}
+            >
+              <span className="remote-conn-dot" />
+              <span>{isConnected ? t('remoteConnected') : t('remoteConnect')}</span>
+            </button>
+          </div>
+        </div>
+
+        {serverState.tvConnectedCount === 0 && (
+          <div className="remote-launch-banner">
+            <div className="remote-launch-info">
+              <span className="remote-launch-icon">
+                <Tv size={15} strokeWidth={2.2} />
+              </span>
+              <span>{t('remoteTvNotConnected')}</span>
+            </div>
+            <button
+              type="button"
+              className="remote-launch-btn"
+              onClick={() => {
+                sendCommand({
+                  type: 'LAUNCH_DESKTOP',
+                  target: launchWithAntigravity ? 'all' : 'tv'
+                });
+                triggerFeedback(t('remoteLaunchTvOpening'));
+              }}
+            >
+              <Monitor size={14} strokeWidth={2.2} style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: '4px' }} />
+              {t('remoteLaunchTv')}
+            </button>
+          </div>
+        )}
+
+        {feedbackToast && <div className="remote-toast">{feedbackToast}</div>}
+
+        {/* Now Playing Mini Bar */}
+        {serverState.nowPlaying && (
+          <div className="remote-now-playing">
+            <div className="remote-np-info">
+              <span className="remote-np-status">
+                {getLocalizedPlayerStatus(locale, serverState.playerStatus)}
+              </span>
+              <strong className="remote-np-title">{serverState.nowPlaying.title}</strong>
+            </div>
+            <div className="remote-np-actions">
+              <button
+                type="button"
+                className="remote-np-btn"
+                onClick={() => sendCommand({ type: 'COMMAND', action: 'TOGGLE_PLAY' })}
+              >
+                {serverState.playerStatus === 'playing' ? (
+                  <>
+                    <Pause size={13} strokeWidth={2.2} fill="currentColor" /> {t('remotePause')}
+                  </>
+                ) : (
+                  <>
+                    <Play size={13} strokeWidth={2.2} fill="currentColor" /> {t('remotePlay')}
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                className="remote-np-btn remote-np-btn-ext"
+                title={t('remoteTab')}
+                onClick={() =>
+                  sendCommand({
+                    type: 'OPEN_YOUTUBE_EXTERNAL',
+                    target: 'video',
+                    queryOrVideoId: serverState.nowPlaying!.videoId
+                  })
+                }
+              >
+                <ExternalLink size={13} strokeWidth={2.2} /> {t('remoteTab')}
+              </button>
+              {visiblePlaylistItems.some((v) => v.videoId === serverState.nowPlaying?.videoId) && (
+                <button
+                  type="button"
+                  className="remote-np-btn"
+                  title={t('remoteRemove')}
+                  onClick={() =>
+                    handleRemoveWatchLater(
+                      serverState.nowPlaying!.videoId,
+                      serverState.nowPlaying!.title
+                    )
+                  }
+                >
+                  <Trash2 size={13} strokeWidth={2.2} /> {t('remoteRemove')}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Unavailable / Non-Embeddable Error Banner */}
+        {serverState.playerStatus === 'error' && serverState.nowPlaying && (
+          <div className="remote-error-banner" role="alert">
+            <p>
+              <strong>{t('remoteEmbedRestricted')}</strong>{' '}
+              {serverState.playerErrorMessage ?? t('remoteEmbedFallback')}
+            </p>
+            <button
+              type="button"
+              className="remote-btn remote-btn-accent remote-btn-full"
+              onClick={() =>
+                sendCommand({
+                  type: 'OPEN_YOUTUBE_EXTERNAL',
+                  target: 'video',
+                  queryOrVideoId: serverState.nowPlaying!.videoId
+                })
+              }
+            >
+              <ExternalLink size={15} strokeWidth={2.2} /> {t('remoteOpenInYoutubeTab')}
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* Main Scrollable Tab Body */}
+      <main className="remote-body">
+        {activeTab === 'controls' && (
+          <RemoteControlsTab
+            vestelTv={serverState.vestelTv}
+            playerStatus={serverState.playerStatus}
+            volume={serverState.volume}
+            muted={serverState.muted}
+            activeTabCandidate={serverState.activeTabCandidate}
+            sendCommand={sendCommand}
+            triggerFeedback={triggerFeedback}
+          />
+        )}
+
+        {activeTab === 'mouse' && (
+          <div className="remote-tab-pane remote-tab-pane-mouse">
+            <TouchpadView
+              sendCommand={sendCommand}
+              triggerFeedback={triggerFeedback}
+              activeSeriesTitle={serverState.activeTabCandidate?.title}
+              isMuted={serverState.muted}
+              volume={serverState.volume}
+            />
+          </div>
+        )}
+
+        {activeTab === 'youtube' && (
+          <div className="remote-tab-pane">
+            <form className="remote-search-form" onSubmit={handleSearchSubmit}>
+              <input
+                type="search"
+                className="remote-search-input"
+                placeholder={t('remoteSearchPlaceholder')}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData?.getData('text') ?? '';
+                  if (pasted && extractYouTubeVideoId(pasted)) {
+                    e.preventDefault();
+                    sendDirectVideoToTv(pasted);
+                  }
+                }}
+                enterKeyHint="search"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
+              <button
+                type="submit"
+                className="remote-btn remote-btn-accent"
+                disabled={searchLoading}
+              >
+                {searchLoading ? (
+                  '...'
+                ) : detectedDirectVideoId ? (
+                  <>
+                    <Play size={14} strokeWidth={2.2} fill="currentColor" /> {t('remotePlay')}
+                  </>
+                ) : (
+                  <>
+                    <Search size={15} strokeWidth={2.2} /> {t('remoteSearchBtn')}
+                  </>
+                )}
+              </button>
+            </form>
+
+            {/* Instant Play button if input is typed manually as a direct YouTube URL or 11-char ID */}
+            {detectedDirectVideoId && (
+              <div className="remote-direct-link-card">
+                <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Film size={16} strokeWidth={2.2} /> {t('remoteDirectLinkDetected', { id: detectedDirectVideoId })}
+                </p>
+                <button
+                  type="button"
+                  className="remote-btn remote-btn-accent remote-btn-full"
+                  onClick={handlePlayDirectLink}
+                >
+                  <Play size={14} strokeWidth={2.2} fill="currentColor" /> {t('remoteOpen')}
+                </button>
+              </div>
+            )}
+
+            {/* Quick button to open search directly in TV Browser */}
+            {searchInput.trim() && !detectedDirectVideoId && (
+              <button
+                type="button"
+                className="remote-btn remote-btn-secondary remote-btn-full remote-ext-search-btn"
+                onClick={() => {
+                  sendCommand({
+                    type: 'OPEN_YOUTUBE_EXTERNAL',
+                    target: 'search',
+                    queryOrVideoId: searchInput.trim()
+                  });
+                  triggerFeedback(t('remoteOpenSearchOnTv', { query: searchInput.trim().slice(0, 24) }));
+                }}
+              >
+                <ExternalLink size={15} strokeWidth={2.2} /> {t('remoteOpenSearchOnTv', { query: searchInput.trim().slice(0, 24) })}
+              </button>
+            )}
+
+            {searchError && (
+              <div className="remote-alert-box" role="alert">
+                <p>{searchError.message}</p>
+                <button
+                  type="button"
+                  className="remote-btn remote-btn-accent remote-btn-full"
+                  onClick={() => {
+                    sendCommand({
+                      type: 'OPEN_YOUTUBE_EXTERNAL',
+                      target: 'search',
+                      queryOrVideoId: searchError.fallbackQuery
+                    });
+                    triggerFeedback(t('remoteOpenResultsOnTv'));
+                  }}
+                >
+                  <ExternalLink size={15} strokeWidth={2.2} /> {t('remoteOpenResultsOnTv')}
+                </button>
+              </div>
+            )}
+
+            {searchLoading && (
+              <div className="remote-empty-state">{t('remoteSearchingYoutube')}</div>
+            )}
+
+            {searchResults.length === 0 && !searchLoading && !searchError && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.6rem',
+                  margin: '0.8rem 0 0.5rem',
+                  flexWrap: 'wrap'
+                }}
+              >
+                <h3 className="remote-section-title" style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Clock size={16} strokeWidth={2.2} /> Sonra İzle {visiblePlaylistItems.length > 0 ? `(${visiblePlaylistItems.length})` : ''}
+                </h3>
+                <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {removedPlaylistItems.length > 0 && (
+                    <button
+                      type="button"
+                      className={`remote-btn remote-btn-sm ${showRemovedWatchLater ? 'remote-btn-accent' : 'remote-btn-secondary'}`}
+                      onClick={() => setShowRemovedWatchLater((prev) => !prev)}
+                      title="Kaldırılan videoları göster"
+                    >
+                      <Trash2 size={13} strokeWidth={2} /> Kaldırılanlar ({removedPlaylistItems.length})
+                    </button>
+                  )}
+                  {playlistId && (
+                    <button
+                      type="button"
+                      className="remote-btn remote-btn-secondary remote-btn-sm"
+                      onClick={() => {
+                        window.open(`https://www.youtube.com/playlist?list=${playlistId}`, '_blank');
+                        triggerFeedback("YouTube'da açılıyor");
+                      }}
+                      title="YouTube'da Listeyi Aç ve Yönet"
+                    >
+                      <ExternalLink size={13} strokeWidth={2} /> YouTube'da Aç
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="remote-btn remote-btn-secondary remote-btn-sm"
+                    onClick={() => loadPlaylist(true)}
+                    disabled={playlistRefreshing}
+                    title="Listeyi YouTube'dan Yenile"
+                  >
+                    <RotateCw size={13} strokeWidth={2} className={playlistRefreshing ? 'remote-spin' : ''} />
+                    {playlistRefreshing ? 'Yenileniyor...' : 'Yenile'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {showRemovedWatchLater && removedPlaylistItems.length > 0 && (
+              <div className="remote-removed-drawer">
+                <header className="remote-removed-header">
+                  <span>Kaldırılan Videolar ({removedPlaylistItems.length})</span>
+                  <button
+                    type="button"
+                    className="remote-btn remote-btn-secondary remote-btn-sm"
+                    onClick={handleClearRemovedWatchLater}
+                  >
+                    Tümünü Geri Al
+                  </button>
+                </header>
+                <div className="remote-removed-list">
+                  {removedPlaylistItems.map((video) => (
+                    <div key={video.videoId} className="remote-removed-item">
+                      <span className="remote-removed-title" title={video.title}>
+                        {video.title}
+                      </span>
+                      <button
+                        type="button"
+                        className="remote-btn remote-btn-secondary remote-btn-sm"
+                        onClick={() => handleRestoreWatchLater(video.videoId, video.title)}
+                        title="Listeye geri ekle"
+                      >
+                        <Undo2 size={13} strokeWidth={2} /> Geri Al
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {searchResults.length === 0 && !searchLoading && !searchError && playlistError && (
+              <div className="remote-empty-state">{playlistError}</div>
+            )}
+
+            {searchResults.length === 0 &&
+              !searchLoading &&
+              !searchError &&
+              visiblePlaylistItems.length === 0 &&
+              !playlistError && (
+                <div className="remote-empty-state">
+                  {removedPlaylistItems.length > 0
+                    ? 'Tüm videolar listeden kaldırıldı. Yukarıdaki "Kaldırılanlar" butonundan geri alabilirsiniz.'
+                    : 'Sonra İzle listesinde video bulunmuyor.'}
+                </div>
+              )}
+
+            <div className="remote-results-list">
+              {(searchResults.length > 0 || searchLoading || searchError
+                ? searchResults
+                : visiblePlaylistItems
+              ).map((video) => {
+                const isWatchLaterItem =
+                  searchResults.length === 0 && !searchLoading && !searchError;
+                return (
+                  <div key={video.videoId} className="remote-video-item">
+                    <img
+                      src={video.thumbnailUrl}
+                      alt={video.title}
+                      className="remote-video-thumb"
+                      loading="lazy"
+                      onClick={() => handleSelectVideo(video)}
+                    />
+                    <div className="remote-video-info">
+                      <h3
+                        className="remote-video-title"
+                        onClick={() => handleSelectVideo(video)}
+                      >
+                        {video.title}
+                      </h3>
+                      <span className="remote-video-channel">{video.channelTitle}</span>
+                      <div className="remote-video-actions">
+                        <button
+                          type="button"
+                          className="remote-btn remote-btn-accent remote-btn-sm"
+                          onClick={() => handleSelectVideo(video)}
+                        >
+                          <Play size={13} strokeWidth={2.2} fill="currentColor" /> Aç
+                        </button>
+                        {isWatchLaterItem && (
+                          <button
+                            type="button"
+                            className="remote-btn remote-btn-danger remote-btn-sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRemoveWatchLater(video.videoId, video.title);
+                            }}
+                            title="Sonra İzle Listesinden Kaldır"
+                          >
+                            <Trash2 size={13} strokeWidth={2} /> Kaldır
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* iOS Share Sheet Shortcut Setup Helper (discreetly placed at bottom) */}
+            {isShareSetupDismissed ? (
+              <footer className="remote-share-setup-hidden-footer">
+                <button
+                  type="button"
+                  className="remote-btn-text-muted"
+                  onClick={() => {
+                    setIsShareSetupDismissed(false);
+                    try {
+                      localStorage.removeItem('tv_hide_share_setup');
+                    } catch {}
+                  }}
+                >
+                  <Sparkles size={12} strokeWidth={2} /> iPhone Paylaşım Kestirmesi Kurulumunu Göster
+                </button>
+              </footer>
+            ) : (
+              <details className="remote-share-setup-details">
+                <summary className="remote-share-setup-summary">
+                  <span className="remote-share-setup-title">
+                    <Sparkles size={14} strokeWidth={2.2} />
+                    <span>iPhone YouTube "Paylaş" Kestirmesi (Kurulum)</span>
+                  </span>
+                  <ChevronDown size={14} strokeWidth={2.2} className="remote-details-chevron" />
+                </summary>
+                <div className="remote-share-setup-body">
+                  <p style={{ margin: 0 }}>
+                    <strong>iOS Kestirmeler (Shortcuts)</strong> uygulamasında{' '}
+                    <em>"Paylaşım Sayfasında Göster"</em> açık yeni bir kestirme oluşturup tek işlem
+                    olarak <strong>"URL İçeriğini Al" (Get Contents of URL)</strong> ekleyin ve
+                    adresi şu şekilde yapıştırıp sonuna <strong>Kestirme Girişi</strong> ekleyin:
+                  </p>
+                  <code className="remote-share-setup-code">
+                    {(serverState.lanUrls[0]?.replace(/\/remote$/, '') || window.location.origin) +
+                      '/api/youtube/play?url='}
+                  </code>
+                  <div className="remote-share-setup-actions">
+                    <button
+                      type="button"
+                      className="remote-btn remote-btn-accent remote-btn-sm"
+                      onClick={() => {
+                        const base =
+                          serverState.lanUrls[0]?.replace(/\/remote$/, '') || window.location.origin;
+                        const endpointUrl = `${base}/api/youtube/play?url=`;
+                        navigator.clipboard?.writeText(endpointUrl).then(
+                          () => triggerFeedback('Kestirme adresi panoya kopyalandı'),
+                          () => triggerFeedback(endpointUrl)
+                        );
+                      }}
+                    >
+                      Kestirme Adresini Kopyala
+                    </button>
+                    <button
+                      type="button"
+                      className="remote-btn remote-btn-secondary remote-btn-sm"
+                      onClick={() => {
+                        setIsShareSetupDismissed(true);
+                        try {
+                          localStorage.setItem('tv_hide_share_setup', 'true');
+                        } catch {}
+                        triggerFeedback('Kurulum kutusu gizlendi');
+                      }}
+                    >
+                      <Check size={13} strokeWidth={2.2} /> Kurulumu Yaptım, Gizle
+                    </button>
+                  </div>
+                </div>
+              </details>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'media' && (
+          <div className="remote-tab-pane">
+            {/* Segmented Control for Platforms & Bookmarks */}
+            <div className="remote-segmented-control" role="tablist" aria-label="İçerik Görünümü">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mediaSubTab === 'bookmarks'}
+                className={`remote-segment-btn ${mediaSubTab === 'bookmarks' ? 'is-active' : ''}`}
+                onClick={() => setMediaSubTab('bookmarks')}
+              >
+                <Bookmark size={15} strokeWidth={2.2} />
+                <span>Kayıtlı Diziler</span>
+                {bookmarks.length > 0 && (
+                  <span className="remote-segment-badge">{bookmarks.length}</span>
+                )}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mediaSubTab === 'platforms'}
+                className={`remote-segment-btn ${mediaSubTab === 'platforms' ? 'is-active' : ''}`}
+                onClick={() => setMediaSubTab('platforms')}
+              >
+                <LayoutGrid size={15} strokeWidth={2.2} />
+                <span>Platformlar</span>
+              </button>
+            </div>
+
+            {mediaSubTab === 'platforms' && (
+              <>
+                <div className="remote-edit-bar">
+              <button
+                type="button"
+                className={`remote-btn remote-btn-sm ${
+                  remoteEditMode ? 'remote-btn-accent' : 'remote-btn-secondary'
+                }`}
+                onClick={() => setRemoteEditMode((prev) => !prev)}
+              >
+                {remoteEditMode ? (
+                  <>
+                    <Check size={14} strokeWidth={2.5} /> Düzenlemeyi Bitir
+                  </>
+                ) : (
+                  <>
+                    <SlidersHorizontal size={14} strokeWidth={2} /> Sırala / Gizle / Sil
+                  </>
+                )}
+              </button>
+              {remoteEditMode && (
+                <button
+                  type="button"
+                  className="remote-btn remote-btn-sm remote-btn-secondary"
+                  onClick={() => {
+                    sendCommand({ type: 'RESET_LAYOUT' });
+                    triggerFeedback('Varsayılan düzene sıfırlandı');
+                  }}
+                >
+                  <RotateCcw size={14} strokeWidth={2} /> Sıfırla
+                </button>
+              )}
+            </div>
+
+            {remoteEditMode && (
+              <div className="remote-sections-editor">
+                <h3 className="remote-section-heading">TV Ana Ekran Sekmeleri</h3>
+                {sections.map((sec, idx) => (
+                  <div
+                    key={sec.id}
+                    className={`remote-section-edit-row ${sec.hidden ? 'is-hidden' : ''}`}
+                  >
+                    <span className="remote-section-edit-title">
+                      {idx + 1}. {sec.title}
+                    </span>
+                    <div className="remote-item-edit-btns">
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label="Yukarı taşı"
+                        disabled={idx === 0}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'REORDER_SECTION',
+                            sectionId: sec.id,
+                            direction: 'UP'
+                          })
+                        }
+                      >
+                        <ChevronUp size={14} strokeWidth={2.5} />
+                      </button>
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label="Aşağı taşı"
+                        disabled={idx === sections.length - 1}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'REORDER_SECTION',
+                            sectionId: sec.id,
+                            direction: 'DOWN'
+                          })
+                        }
+                      >
+                        <ChevronDown size={14} strokeWidth={2.5} />
+                      </button>
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label={sec.hidden ? 'Bölümü göster' : 'Bölümü gizle'}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'TOGGLE_SECTION_HIDDEN',
+                            sectionId: sec.id,
+                            hidden: !sec.hidden
+                          })
+                        }
+                      >
+                        {sec.hidden ? <Eye size={14} strokeWidth={2} /> : <EyeOff size={14} strokeWidth={2} />}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <h2 className="remote-section-heading">Yayın Platformları</h2>
+            <div className="remote-shortcut-grid">
+              {platforms.map((item, idx) => {
+                const iconSrc = item.imageUrl || resolveShortcutIconUrl(item.id, item.url);
+                return (
+                <div
+                  key={item.id}
+                  className={`remote-shortcut-card-wrap ${item.hidden ? 'is-hidden' : ''}`}
+                >
+                  <button
+                    type="button"
+                    className="remote-shortcut-btn"
+                    style={{ '--btn-accent': item.color } as React.CSSProperties}
+                    onClick={() => handleShortcutTap(item)}
+                  >
+                    <span className="remote-shortcut-badge">
+                      {iconSrc ? (
+                        <img
+                          src={iconSrc}
+                          alt=""
+                          className="remote-shortcut-icon-img"
+                          loading="lazy"
+                        />
+                      ) : (
+                        item.badge
+                      )}
+                    </span>
+                    <div className="remote-shortcut-text">
+                      <strong>
+                        {item.name} {item.hidden ? '(Gizli)' : ''}
+                      </strong>
+                      {item.subtitle && <small>{item.subtitle}</small>}
+                    </div>
+                  </button>
+                  {remoteEditMode && (
+                    <div className="remote-item-edit-btns">
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label="Sola taşı"
+                        disabled={idx === 0 || Boolean(item.hidden)}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'REORDER_SHORTCUT',
+                            shortcutId: item.id,
+                            direction: 'PREV'
+                          })
+                        }
+                      >
+                        <ChevronLeft size={14} strokeWidth={2.5} />
+                      </button>
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label="Sağa taşı"
+                        disabled={idx === platforms.length - 1 || Boolean(item.hidden)}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'REORDER_SHORTCUT',
+                            shortcutId: item.id,
+                            direction: 'NEXT'
+                          })
+                        }
+                      >
+                        <ChevronRight size={14} strokeWidth={2.5} />
+                      </button>
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label={item.hidden ? 'Kısayolu göster' : 'Kısayolu gizle'}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'TOGGLE_SHORTCUT_HIDDEN',
+                            shortcutId: item.id,
+                            hidden: !item.hidden
+                          })
+                        }
+                      >
+                        {item.hidden ? <Eye size={14} strokeWidth={2} /> : <EyeOff size={14} strokeWidth={2} />}
+                      </button>
+                      <button
+                        type="button"
+                        className="remote-mini-btn remote-mini-btn-danger"
+                        aria-label="Kısayolu sil"
+                        onClick={() =>
+                          sendCommand({
+                            type: 'DELETE_SHORTCUT',
+                            shortcutId: item.id
+                          })
+                        }
+                      >
+                        <Trash2 size={14} strokeWidth={2} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+                );
+              })}
+            </div>
+
+            <h2 className="remote-section-heading">Favori Dizi & Film Siteleri</h2>
+            <div className="remote-shortcut-grid">
+              {diziSites.map((item, idx) => {
+                const iconSrc = item.imageUrl || resolveShortcutIconUrl(item.id, item.url);
+                return (
+                <div
+                  key={item.id}
+                  className={`remote-shortcut-card-wrap ${item.hidden ? 'is-hidden' : ''}`}
+                >
+                  <button
+                    type="button"
+                    className="remote-shortcut-btn"
+                    style={{ '--btn-accent': item.color } as React.CSSProperties}
+                    onClick={() => handleShortcutTap(item)}
+                  >
+                    <span className="remote-shortcut-badge">
+                      {iconSrc ? (
+                        <img
+                          src={iconSrc}
+                          alt=""
+                          className="remote-shortcut-icon-img"
+                          loading="lazy"
+                        />
+                      ) : (
+                        item.badge
+                      )}
+                    </span>
+                    <div className="remote-shortcut-text">
+                      <strong>
+                        {item.name} {item.hidden ? '(Gizli)' : ''}
+                      </strong>
+                      {item.subtitle && <small>{item.subtitle}</small>}
+                    </div>
+                  </button>
+                  {remoteEditMode && (
+                    <div className="remote-item-edit-btns">
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label="Sola taşı"
+                        disabled={idx === 0 || Boolean(item.hidden)}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'REORDER_SHORTCUT',
+                            shortcutId: item.id,
+                            direction: 'PREV'
+                          })
+                        }
+                      >
+                        <ChevronLeft size={14} strokeWidth={2.5} />
+                      </button>
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label="Sağa taşı"
+                        disabled={idx === diziSites.length - 1 || Boolean(item.hidden)}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'REORDER_SHORTCUT',
+                            shortcutId: item.id,
+                            direction: 'NEXT'
+                          })
+                        }
+                      >
+                        <ChevronRight size={14} strokeWidth={2.5} />
+                      </button>
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label={item.hidden ? 'Kısayolu göster' : 'Kısayolu gizle'}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'TOGGLE_SHORTCUT_HIDDEN',
+                            shortcutId: item.id,
+                            hidden: !item.hidden
+                          })
+                        }
+                      >
+                        {item.hidden ? <Eye size={14} strokeWidth={2} /> : <EyeOff size={14} strokeWidth={2} />}
+                      </button>
+                      <button
+                        type="button"
+                        className="remote-mini-btn remote-mini-btn-danger"
+                        aria-label="Kısayolu sil"
+                        onClick={() =>
+                          sendCommand({
+                            type: 'DELETE_SHORTCUT',
+                            shortcutId: item.id
+                          })
+                        }
+                      >
+                        <Trash2 size={14} strokeWidth={2} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+                );
+              })}
+            </div>
+              </>
+            )}
+
+            {mediaSubTab === 'bookmarks' && (
+              <>
+                {/* Active TV Episode / Save Progress Prompt in Bookmarks Tab */}
+            {serverState.activeTabCandidate && (
+              <div className="remote-active-tab-card">
+                <header className="remote-active-tab-header">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <Tv size={16} strokeWidth={2.2} /> TV'de Açık Dizi Algılandı
+                  </span>
+                  <span>Canlı</span>
+                </header>
+                <div className="remote-active-tab-title">
+                  {serverState.activeTabCandidate.title || serverState.activeTabCandidate.url}
+                </div>
+                <button
+                  type="button"
+                  className="remote-btn remote-btn-accent remote-btn-full"
+                  onClick={() => {
+                    sendCommand({
+                      type: 'SAVE_PROGRESS',
+                      url: serverState.activeTabCandidate!.url,
+                      title: serverState.activeTabCandidate!.title
+                    });
+                    triggerFeedback('Kaldığın yer kaydedildi!');
+                  }}
+                >
+                  <BookmarkCheck size={16} strokeWidth={2.2} /> Kaldığım Yeri Kaydet
+                </button>
+              </div>
+            )}
+
+            <div className="remote-edit-bar">
+              <button
+                type="button"
+                className={`remote-btn remote-btn-sm ${
+                  remoteEditMode ? 'remote-btn-accent' : 'remote-btn-secondary'
+                }`}
+                onClick={() => setRemoteEditMode((prev) => !prev)}
+              >
+                {remoteEditMode ? (
+                  <>
+                    <Check size={14} strokeWidth={2.5} /> Düzenlemeyi Bitir
+                  </>
+                ) : (
+                  <>
+                    <SlidersHorizontal size={14} strokeWidth={2} /> Sırala / Gizle / Sil
+                  </>
+                )}
+              </button>
+              {remoteEditMode && (
+                <button
+                  type="button"
+                  className="remote-btn remote-btn-sm remote-btn-secondary"
+                  onClick={() => {
+                    sendCommand({ type: 'RESET_LAYOUT' });
+                    triggerFeedback('Varsayılan düzene sıfırlandı');
+                  }}
+                >
+                  <RotateCcw size={14} strokeWidth={2} /> Sıfırla
+                </button>
+              )}
+            </div>
+
+            <input
+              type="search"
+              className="remote-search-input remote-bookmark-filter"
+              placeholder="Kayıtlı bölümlerde filtrele (örn. Seinfeld, Friends, Death Note)..."
+              value={bookmarkFilter}
+              onChange={(e) => setBookmarkFilter(e.target.value)}
+              enterKeyHint="search"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+            />
+
+            <div className="remote-bookmark-list">
+              {filteredBookmarks.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className={`remote-bookmark-row-wrap ${item.hidden ? 'is-hidden' : ''}`}
+                >
+                  <div className="remote-bookmark-row-top">
+                    <button
+                      type="button"
+                      className="remote-bookmark-item"
+                      style={{ '--btn-accent': item.color } as React.CSSProperties}
+                      onClick={() => handleShortcutTap(item)}
+                    >
+                      <img
+                        src={
+                          item.imageUrl ||
+                          `/api/series-poster?q=${encodeURIComponent(item.name)}`
+                        }
+                        alt={item.name}
+                        className="remote-series-thumb"
+                        loading="lazy"
+                      />
+                      <div className="remote-bookmark-text">
+                        <strong>
+                          {item.name} {item.hidden ? '(Gizli)' : ''}
+                        </strong>
+                        {item.subtitle && <small>{item.subtitle}</small>}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      className="remote-advance-btn"
+                      title="Sonraki bölüme ilerlet (+1)"
+                      onClick={() => {
+                        const seriesKey = item.id.replace(/^bm-series-/, '');
+                        sendCommand({ type: 'ADVANCE_PROGRESS', key: seriesKey });
+                        triggerFeedback(`${item.name}: Sonraki bölüme ilerletildi (+1)`);
+                      }}
+                    >
+                      <Plus size={13} strokeWidth={2.5} /> 1 Bölüm
+                    </button>
+                  </div>
+                  {remoteEditMode && (
+                    <div className="remote-item-edit-btns">
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label="Yukarı taşı"
+                        disabled={idx === 0 || Boolean(item.hidden)}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'REORDER_SHORTCUT',
+                            shortcutId: item.id,
+                            direction: 'PREV'
+                          })
+                        }
+                      >
+                        <ChevronUp size={14} strokeWidth={2.5} />
+                      </button>
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label="Aşağı taşı"
+                        disabled={idx === filteredBookmarks.length - 1 || Boolean(item.hidden)}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'REORDER_SHORTCUT',
+                            shortcutId: item.id,
+                            direction: 'NEXT'
+                          })
+                        }
+                      >
+                        <ChevronDown size={14} strokeWidth={2.5} />
+                      </button>
+                      <button
+                        type="button"
+                        className="remote-mini-btn"
+                        aria-label={item.hidden ? 'Diziyi göster' : 'Diziyi gizle'}
+                        onClick={() =>
+                          sendCommand({
+                            type: 'TOGGLE_SHORTCUT_HIDDEN',
+                            shortcutId: item.id,
+                            hidden: !item.hidden
+                          })
+                        }
+                      >
+                        {item.hidden ? <Eye size={14} strokeWidth={2} /> : <EyeOff size={14} strokeWidth={2} />}
+                      </button>
+                      <button
+                        type="button"
+                        className="remote-mini-btn remote-mini-btn-danger"
+                        onClick={() =>
+                          sendCommand({
+                            type: 'DELETE_SHORTCUT',
+                            shortcutId: item.id
+                          })
+                        }
+                      >
+                        <Trash2 size={14} strokeWidth={2} /> Sil
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+              </>
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* Bottom Thumb Navigation Bar */}
+      <nav className="remote-bottom-nav" aria-label="Remote Navigation">
+        <button
+          type="button"
+          className={`remote-nav-tab ${activeTab === 'mouse' ? 'is-active' : ''}`}
+          onClick={() => setActiveTab('mouse')}
+        >
+          <span className="remote-nav-icon">
+            <Mouse size={20} strokeWidth={activeTab === 'mouse' ? 2.4 : 2} />
+          </span>
+          <span>{t('remoteTabMouse')}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`remote-nav-tab ${activeTab === 'youtube' ? 'is-active' : ''}`}
+          onClick={() => setActiveTab('youtube')}
+        >
+          <span className="remote-nav-icon">
+            <YouTubeIcon size={20} />
+          </span>
+          <span>{t('remoteTabYoutube')}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`remote-nav-tab ${activeTab === 'media' ? 'is-active' : ''}`}
+          onClick={() => {
+            setActiveTab('media');
+            setMediaSubTab('bookmarks');
+          }}
+        >
+          <span className="remote-nav-icon">
+            <Clapperboard size={20} strokeWidth={activeTab === 'media' ? 2.4 : 2} />
+          </span>
+          <span>{t('remoteTabMedia')}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`remote-nav-tab ${activeTab === 'controls' ? 'is-active' : ''}`}
+          onClick={() => {
+            triggerHaptic('selection');
+            setActiveTab('controls');
+          }}
+        >
+          <span className="remote-nav-icon">
+            <Gamepad2 size={20} strokeWidth={activeTab === 'controls' ? 2.4 : 2} />
+          </span>
+          <span>{t('remoteTabControls')}</span>
+        </button>
+      </nav>
+
+      <ProUpgradeModal
+        open={proModalOpen}
+        onClose={() => setProModalOpen(false)}
+        locale={locale}
+        license={licenseState}
+        onLicenseChange={(next) => setLicenseState(next)}
+      />
+    </div>
+  );
+}

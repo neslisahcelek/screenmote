@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f1ec" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131519" />
+    <title>ScreenMote — Turn Any PC + TV into an Apple-Grade Smart TV</title>
+    <meta
+      name="description"
+      content="Turn any HDMI-connected PC or Mac + TV into a 10-foot Smart TV controlled by a 60fps phone trackpad over local Wi-Fi. Keeps your real Chrome logins. Zero cloud."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script>
+      // Prevent FOUC: apply stored theme override before first paint
+      (function () {
+        try {
+          var saved = localStorage.getItem('screenmote-theme');
+          if (saved === 'light' || saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', saved);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-inner">
+        <a href="#top" class="brand" aria-label="ScreenMote Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="13" rx="2.5"></rect>
+              <path d="M8 20h8"></path>
+              <circle cx="12" cy="10.5" r="2.2"></circle>
+            </svg>
+          </span>
+          <span>ScreenMote</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#features" data-i18n="navFeatures">Features</a>
+          <a href="#how-it-works" data-i18n="navHow">How It Works</a>
+          <a href="#pricing" data-i18n="navPricing">Pricing</a>
+          <a href="#faq" data-i18n="navFaq">FAQ</a>
+        </nav>
+
+        <div class="nav-controls">
+          <div class="lang-toggle" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+            <button type="button" class="lang-btn" data-lang-btn="tr" aria-pressed="false">TR</button>
+          </div>
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle"
+            aria-label="Toggle color theme"
+            title="Toggle color theme"
+          >
+            <svg id="theme-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+          <a href="#pricing" class="btn btn-primary btn-sm" data-i18n="navDownload">Get ScreenMote</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- HERO SECTION -->
+      <section class="hero">
+        <div class="container">
+          <div class="hero-copy">
+            <div class="eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              <span data-i18n="heroEyebrow">Local Wi-Fi · Zero Cloud · Windows, macOS, iOS &amp; Android</span>
+            </div>
+
+            <h1 class="hero-title">
+              <span data-i18n="heroTitleStart">Turn Any PC + TV into an</span>
+              <span class="hero-title-accent" data-i18n="heroTitleAccent">Apple-Grade Smart TV</span>
+            </h1>
+
+            <p class="hero-subtitle" data-i18n="heroSubtitle">
+              A 10-foot Bento TV interface paired with a 60fps wireless phone trackpad &amp; remote over your home Wi-Fi. Keeps your real Chrome logins untouched—zero cloud accounts, zero latency.
+            </p>
+
+            <div class="hero-actions">
+              <a href="#pricing" class="btn btn-primary" data-i18n="heroCtaPrimary">Download Free Desktop App</a>
+              <a href="#pricing" class="btn btn-secondary" data-i18n="heroCtaSecondary">See Free vs Pro</a>
+            </div>
+
+            <div class="platform-pills">
+              <span class="platform-pill" data-i18n="platWindows">Windows 10/11</span>
+              <span aria-hidden="true">·</span>
+              <span class="platform-pill" data-i18n="platMac">macOS</span>
+              <span aria-hidden="true">·</span>
+              <span class="platform-pill" data-i18n="platMobile">iOS &amp; Android Companion</span>
+              <span aria-hidden="true">·</span>
+              <span class="platform-pill" data-i18n="platLan">100% Local RFC1918 LAN</span>
+            </div>
+          </div>
+
+          <!-- INTERACTIVE 10-FOOT BENTO TV + 60FPS PHONE TRACKPAD MOCKUP -->
+          <div class="stage-wrap">
+            <div class="stage-grid">
+              <div class="tv-bezel" aria-label="Interactive ScreenMote 10-Foot TV Preview">
+                <div class="tv-screen" id="tv-screen">
+                  <div class="tv-topbar">
+                    <span class="tv-brand-chip">
+                      <span>ScreenMote TV</span>
+                    </span>
+                    <div class="tv-status-group">
+                      <span class="tv-pill tv-pill-live">● 192.168.1.42 · 0.8ms</span>
+                      <span class="tv-pill" id="tv-vol-pill">VOL 64%</span>
+                    </div>
+                  </div>
+
+                  <div class="tv-hero-card">
+                    <div class="tv-hero-meta">
+                      <span class="tv-hero-kicker" id="tv-hero-kicker" data-i18n="mockNowReady">READY TO WATCH · YOUR CHROME PROFILE</span>
+                      <span class="tv-hero-title" id="tv-hero-title">YouTube — 4K HDR Living Room Queue</span>
+                      <span class="tv-hero-sub" id="tv-hero-sub" data-i18n="mockHeroSub">Signed in via default Chrome · Instant launch</span>
+                    </div>
+                    <span class="tv-play-badge" id="tv-play-badge" data-i18n="mockPlaying">Playing</span>
+                  </div>
+
+                  <div class="tv-bento" id="tv-bento">
+                    <button type="button" class="tv-tile is-active" data-app="Netflix" data-title="Netflix — Continue Watching" data-sub="Signed in · 4K Dolby Vision">
+                      <span class="tv-tile-badge tile-netflix">N</span>
+                      <div>
+                        <div class="tv-tile-name">Netflix</div>
+                        <div class="tv-tile-sub">4K HDR</div>
+                      </div>
+                    </button>
+                    <button type="button" class="tv-tile" data-app="YouTube" data-title="YouTube — 4K Living Room Queue" data-sub="Subscriptions &amp; Watch Later synced">
+                      <span class="tv-tile-badge tile-youtube">▶</span>
+                      <div>
+                        <div class="tv-tile-name">YouTube</div>
+                        <div class="tv-tile-sub">60fps HDR</div>
+                      </div>
+                    </button>
+                    <button type="button" class="tv-tile" data-app="Disney+" data-title="Disney+ — Family Cinema" data-sub="IMAX Enhanced ready">
+                      <span class="tv-tile-badge tile-disney">D+</span>
+                      <div>
+                        <div class="tv-tile-name">Disney+</div>
+                        <div class="tv-tile-sub">IMAX</div>
+                      </div>
+                    </button>
+                    <button type="button" class="tv-tile" data-app="Prime Video" data-title="Prime Video — Watchlist" data-sub="Resume S2 E4 in 1 tap">
+                      <span class="tv-tile-badge tile-prime">P</span>
+                      <div>
+                        <div class="tv-tile-name">Prime Video</div>
+                        <div class="tv-tile-sub">Dolby Audio</div>
+                      </div>
+                    </button>
+                    <button type="button" class="tv-tile" data-app="Apple TV+" data-title="Apple TV+ — Up Next" data-sub="Original series in 4K">
+                      <span class="tv-tile-badge tile-appletv">tv</span>
+                      <div>
+                        <div class="tv-tile-name">Apple TV+</div>
+                        <div class="tv-tile-sub">Up Next</div>
+                      </div>
+                    </button>
+                    <button type="button" class="tv-tile" data-app="Spotify" data-title="Spotify — Evening Acoustic" data-sub="Hi-Fi lounge playback">
+                      <span class="tv-tile-badge tile-spotify">♫</span>
+                      <div>
+                        <div class="tv-tile-name">Spotify</div>
+                        <div class="tv-tile-sub">Lounge Audio</div>
+                      </div>
+                    </button>
+                  </div>
+
+                  <div class="tv-osd" id="tv-osd" aria-live="polite">
+                    <span id="tv-osd-label">VOL 64%</span>
+                    <span class="tv-osd-bar">
+                      <span class="tv-osd-fill" id="tv-osd-fill" style="width: 64%"></span>
+                    </span>
+                  </div>
+
+                  <div class="tv-cursor" id="tv-cursor" aria-hidden="true"></div>
+                </div>
+                <div class="tv-stand" aria-hidden="true"></div>
+              </div>
+
+              <!-- iPhone 60fps Remote -->
+              <div class="phone-bezel" aria-label="Interactive ScreenMote Phone Trackpad">
+                <div class="phone-screen">
+                  <div class="phone-island" aria-hidden="true"></div>
+                  <div class="phone-header">
+                    <span class="phone-device-name" data-i18n="mockPhoneTitle">Living Room TV</span>
+                    <span class="phone-fps-badge">60 FPS · LAN</span>
+                  </div>
+
+                  <div
+                    class="trackpad-surface"
+                    id="mock-trackpad"
+                    role="application"
+                    aria-label="Interactive trackpad preview — glide to move the TV cursor and click to select a tile"
+                  >
+                    <span class="trackpad-glow" id="trackpad-glow"></span>
+                    <span class="trackpad-label" data-i18n="mockTrackpadLabel">60fps Precision Trackpad</span>
+                    <span class="trackpad-hint" data-i18n="mockTrackpadHint">Glide &amp; tap to control TV</span>
+                    <span class="trackpad-scroll-rail" aria-hidden="true"></span>
+                  </div>
+
+                  <div class="remote-controls">
+                    <button type="button" class="remote-btn remote-btn-accent" id="mock-play-btn" data-i18n="mockBtnPlay">
+                      ⏯ Play / Pause
+                    </button>
+                    <button type="button" class="remote-btn" id="mock-vol-down" aria-label="Volume Down">Vol −</button>
+                    <button type="button" class="remote-btn" id="mock-vol-up" aria-label="Volume Up">Vol +</button>
+                    <button type="button" class="remote-btn" id="mock-mute" data-i18n="mockBtnMute">Mute</button>
+                    <button type="button" class="remote-btn" id="mock-back" data-i18n="mockBtnBack">Back</button>
+                    <button type="button" class="remote-btn" id="mock-full" data-i18n="mockBtnFull">Full</button>
+                    <button type="button" class="remote-btn" id="mock-home" data-i18n="mockBtnHome">Home</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="stage-caption" data-i18n="mockCaption">
+              Interactive preview: glide over the phone trackpad to move the TV cursor in real time, or tap any remote key.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 KEY DIFFERENTIATORS -->
+      <section class="section section-tinted" id="features">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-kicker" data-i18n="featKicker">WHY SCREENMOTE</span>
+            <h2 class="section-title" data-i18n="featTitle">Built for the living room, engineered like native hardware</h2>
+            <p class="section-desc" data-i18n="featDesc">
+              Other TV launchers trap you in isolated browsers or route every tap through sluggish cloud servers. ScreenMote stays strictly on your Wi-Fi and respects your setup.
+            </p>
+          </div>
+
+          <div class="features-grid">
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <circle cx="12" cy="12" r="3.5"></circle>
+                  <line x1="12" y1="8.5" x2="20" y2="8.5"></line>
+                  <line x1="9" y1="14" x2="5" y2="7"></line>
+                  <line x1="15" y1="14" x2="11" y2="21"></line>
+                </svg>
+              </div>
+              <h3 class="feature-title" data-i18n="f1Title">Keeps Your Real Chrome Logins</h3>
+              <p class="feature-body" data-i18n="f1Body">
+                Never re-type passwords on a TV screen. ScreenMote launches straight inside your existing default Chrome profile—preserving Netflix, YouTube, Disney+, extensions, and open tabs without ever killing your browser.
+              </p>
+              <span class="feature-tag" data-i18n="f1Tag">Zero sandbox profiles · Zero forced restarts</span>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon is-success" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  <path d="m9 12 2 2 4-4"></path>
+                </svg>
+              </div>
+              <h3 class="feature-title" data-i18n="f2Title">Zero-Cloud Local Privacy</h3>
+              <p class="feature-body" data-i18n="f2Body">
+                Every cursor movement, tap, and volume command stays inside your private RFC1918 home Wi-Fi network. No cloud accounts, no external relays, no usage tracking—and sub-millisecond local response.
+              </p>
+              <span class="feature-tag" data-i18n="f2Tag">RFC1918 LAN only · Strict Origin verification</span>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon is-warm" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="6" y="2" width="12" height="20" rx="3"></rect>
+                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                  <path d="M9.5 9.5 12 7l2.5 2.5"></path>
+                </svg>
+              </div>
+              <h3 class="feature-title" data-i18n="f3Title">60fps Trackpad &amp; Native Haptics</h3>
+              <p class="feature-body" data-i18n="f3Body">
+                Precision velocity curves, single-tap click, two-finger right click, drag-to-move, dedicated thumb scroll strip, and tactile iOS CoreHaptics / Android vibration feedback on every remote interaction.
+              </p>
+              <span class="feature-tag" data-i18n="f3Tag">Interruptible physics · Feels like a MacBook trackpad</span>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="13" rx="2"></rect>
+                  <path d="M8 21h8"></path>
+                  <path d="M12 17v4"></path>
+                </svg>
+              </div>
+              <h3 class="feature-title" data-i18n="f4Title">Multi-Brand Smart TV &amp; HDMI Control</h3>
+              <p class="feature-body" data-i18n="f4Body">
+                Control your HDMI PC screen alongside compatible LAN Smart TVs—Android TV, Google TV, Samsung, LG, and Vestel/TiVo—with Bonjour/mDNS auto-discovery from one unified remote.
+              </p>
+              <span class="feature-tag" data-i18n="f4Tag">PC HDMI + Standalone Smart TV remote</span>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- HOW IT WORKS -->
+      <section class="section" id="how-it-works">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-kicker" data-i18n="howKicker">SETUP IN 30 SECONDS</span>
+            <h2 class="section-title" data-i18n="howTitle">From HDMI cable to couch control in three taps</h2>
+          </div>
+
+          <div class="steps-grid">
+            <div class="step-card">
+              <span class="step-num">1</span>
+              <h3 data-i18n="s1Title">Launch ScreenMote on PC or Mac</h3>
+              <p data-i18n="s1Body">
+                Run the lightweight local server on your HDMI-connected computer. Your 10-foot Bento TV dashboard opens cleanly inside your own browser profile.
+              </p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">2</span>
+              <h3 data-i18n="s2Title">Pair via QR or Bonjour Auto-Discovery</h3>
+              <p data-i18n="s2Body">
+                Open the iOS/Android app or scan the TV QR code with your phone camera. No account sign-up, no email verification, no cloud pairing code.
+              </p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">3</span>
+              <h3 data-i18n="s3Title">Glide, Scroll &amp; Watch at 60fps</h3>
+              <p data-i18n="s3Body">
+                Launch streaming platforms, track episode progress, adjust system volume, and navigate like a native Smart TV—all from your palm.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSPARENT PRICING -->
+      <section class="section section-tinted" id="pricing">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-kicker" data-i18n="priceKicker">SIMPLE, TRANSPARENT PRICING</span>
+            <h2 class="section-title" data-i18n="priceTitle">Start free forever. Upgrade when you want multi-room &amp; native superpowers.</h2>
+            <p class="section-desc" data-i18n="priceDesc">
+              No hidden cloud fees. Purchase directly via Polar.sh, Microsoft Store, Apple App Store, or Google Play.
+            </p>
+          </div>
+
+          <div class="pricing-grid">
+            <!-- Free Tier -->
+            <div class="price-card">
+              <h3 class="price-tier" data-i18n="tierFreeName">Free</h3>
+              <p class="price-tagline" data-i18n="tierFreeTag">Everything you need for one living room PC + TV.</p>
+              <div class="price-amount-row">
+                <span class="price-amount">$0</span>
+                <span class="price-period" data-i18n="periodForever">forever</span>
+              </div>
+              <ul class="price-list">
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="freeF1">10-foot Bento TV launcher with Dark &amp; Light themes</span>
+                </li>
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="freeF2">60fps wireless phone trackpad &amp; dual-mode scroll</span>
+                </li>
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="freeF3">Keeps your real Chrome logins &amp; open tabs intact</span>
+                </li>
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="freeF4">Media playback, volume control &amp; 1 local TV pairing</span>
+                </li>
+              </ul>
+              <a href="#top" class="btn btn-secondary btn-full" data-i18n="ctaFree">Download Free</a>
+            </div>
+
+            <!-- Pro Annual Tier -->
+            <div class="price-card price-card-featured">
+              <span class="price-badge" data-i18n="badgePopular">Most Popular</span>
+              <h3 class="price-tier" data-i18n="tierProName">Pro Annual</h3>
+              <p class="price-tagline" data-i18n="tierProTag">Full native iOS/Android experience &amp; multi-TV control.</p>
+              <div class="price-amount-row">
+                <span class="price-amount">$14.99</span>
+                <span class="price-period" data-i18n="periodYear">/ year</span>
+              </div>
+              <ul class="price-list">
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="proF1">Everything in Free, plus unlimited local TVs &amp; rooms</span>
+                </li>
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="proF2">Standalone Smart TV LAN control (Android TV, Samsung, LG, Vestel)</span>
+                </li>
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="proF3">Native iOS CoreHaptics, Widgets &amp; Share Extension</span>
+                </li>
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="proF4">Custom Bento shortcuts &amp; episode progress sync</span>
+                </li>
+              </ul>
+              <a href="#stores" class="btn btn-primary btn-full" data-i18n="ctaPro">Upgrade to Pro Annual</a>
+            </div>
+
+            <!-- Early Lifetime Tier -->
+            <div class="price-card">
+              <span class="price-badge price-badge-warm" data-i18n="badgeEarly">Early Bird Lifetime</span>
+              <h3 class="price-tier" data-i18n="tierLifeName">Lifetime Pro</h3>
+              <p class="price-tagline" data-i18n="tierLifeTag">Pay once, own forever. No subscriptions, ever.</p>
+              <div class="price-amount-row">
+                <span class="price-amount">$12.99</span>
+                <span class="price-strike">$24.99</span>
+                <span class="price-period" data-i18n="periodOnce">one-time</span>
+              </div>
+              <ul class="price-list">
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="lifeF1">All Pro features unlocked permanently</span>
+                </li>
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="lifeF2">Early Bird price ($12.99 vs $24.99 standard)</span>
+                </li>
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="lifeF3">Works across Windows, macOS, iOS &amp; Android</span>
+                </li>
+                <li>
+                  <span class="check-icon" aria-hidden="true">✓</span>
+                  <span data-i18n="lifeF4">All v1.x &amp; v2.x desktop &amp; mobile updates included</span>
+                </li>
+              </ul>
+              <a href="#stores" class="btn btn-secondary btn-full" data-i18n="ctaLife">Claim Early Lifetime</a>
+            </div>
+          </div>
+
+          <div class="store-badges" id="stores" aria-label="Available stores and checkout providers">
+            <div class="store-badge">
+              <strong>Polar.sh</strong>
+              <span data-i18n="badgePolar">Direct Web License</span>
+            </div>
+            <div class="store-badge">
+              <strong>Microsoft Store</strong>
+              <span data-i18n="badgeMs">Windows Desktop</span>
+            </div>
+            <div class="store-badge">
+              <strong>App Store</strong>
+              <span data-i18n="badgeIos">iPhone &amp; iPad</span>
+            </div>
+            <div class="store-badge">
+              <strong>Google Play</strong>
+              <span data-i18n="badgeAndroid">Android Companion</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ SECTION -->
+      <section class="section" id="faq">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-kicker">FAQ</span>
+            <h2 class="section-title" data-i18n="faqTitle">Frequently asked questions</h2>
+          </div>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>
+                <span data-i18n="q1">Does ScreenMote require an internet connection or cloud account?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </summary>
+              <p class="faq-answer" data-i18n="a1">
+                No. ScreenMote runs 100% locally on your home Wi-Fi network (RFC1918 LAN). There is no account creation, no cloud relay, and no analytics server watching what you watch.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span data-i18n="q2">Will ScreenMote close my open Chrome tabs or create a separate blank browser profile?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </summary>
+              <p class="faq-answer" data-i18n="a2">
+                Never. ScreenMote explicitly forbids isolated browser profiles and never kills Chrome processes. Your existing tabs, saved passwords, Netflix/YouTube sessions, and extensions remain untouched.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span data-i18n="q3">Which Smart TVs and computers are supported?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </summary>
+              <p class="faq-answer" data-i18n="a3">
+                Any TV or projector connected via HDMI to a Windows 10/11 or macOS computer works immediately. In addition, the mobile app supports direct local Wi-Fi control for compatible Android TV, Google TV, Samsung, LG, and Vestel/TiVo Smart TVs.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span data-i18n="q4">How is the native iOS/Android app different from the free mobile web remote?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </summary>
+              <p class="faq-answer" data-i18n="a4">
+                The free web remote works immediately in Safari or Chrome with zero install. The native iOS/Android companion app adds native CoreHaptics / tactile feedback, instant Bonjour/mDNS auto-discovery, Home Screen Widgets, iOS Share Extension ("Send to TV"), and standalone Smart TV remote control.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span data-i18n="q5">How does the Early Bird Lifetime ($12.99) license work?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </summary>
+              <p class="faq-answer" data-i18n="a5">
+                During launch, Early Bird supporters can unlock Lifetime Pro for a single $12.99 payment (standard price $24.99). Purchases on iOS and Android are handled securely through Apple App Store / Google Play with instant Restore Purchases; desktop licenses are issued via Polar.sh or Microsoft Store.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>ScreenMote</strong> · <span data-i18n="footerTag">Zero-cloud local Smart TV &amp; 60fps remote.</span>
+        </div>
+        <div class="footer-links">
+          <a href="#features" data-i18n="navFeatures">Features</a>
+          <a href="#pricing" data-i18n="navPricing">Pricing</a>
+          <a href="#faq" data-i18n="navFaq">FAQ</a>
+          <a href="mailto:support@screenmote.com" data-i18n="footerSupport">Support</a>
+        </div>
+        <div data-i18n="footerCopy">© 2026 ScreenMote. All rights reserved.</div>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        /* === 1. EN / TR BILINGUAL DICTIONARY === */
+        var DICT = {
+          en: {
+            _title: 'ScreenMote — Turn Any PC + TV into an Apple-Grade Smart TV',
+            navFeatures: 'Features',
+            navHow: 'How It Works',
+            navPricing: 'Pricing',
+            navFaq: 'FAQ',
+            navDownload: 'Get ScreenMote',
+            heroEyebrow: 'Local Wi-Fi · Zero Cloud · Windows, macOS, iOS & Android',
+            heroTitleStart: 'Turn Any PC + TV into an',
+            heroTitleAccent: 'Apple-Grade Smart TV',
+            heroSubtitle:
+              'A 10-foot Bento TV interface paired with a 60fps wireless phone trackpad & remote over your home Wi-Fi. Keeps your real Chrome logins untouched—zero cloud accounts, zero latency.',
+            heroCtaPrimary: 'Download Free Desktop App',
+            heroCtaSecondary: 'See Free vs Pro',
+            platWindows: 'Windows 10/11',
+            platMac: 'macOS',
+            platMobile: 'iOS & Android Companion',
+            platLan: '100% Local RFC1918 LAN',
+            mockNowReady: 'READY TO WATCH · YOUR CHROME PROFILE',
+            mockHeroSub: 'Signed in via default Chrome · Instant launch',
+            mockPlaying: 'Playing',
+            mockPaused: 'Paused',
+            mockPhoneTitle: 'Living Room TV',
+            mockTrackpadLabel: '60fps Precision Trackpad',
+            mockTrackpadHint: 'Glide & tap to control TV',
+            mockBtnPlay: '⏯ Play / Pause',
+            mockBtnMute: 'Mute',
+            mockBtnBack: 'Back',
+            mockBtnFull: 'Full',
+            mockBtnHome: 'Home',
+            mockCaption:
+              'Interactive preview: glide over the phone trackpad to move the TV cursor in real time, or tap any remote key.',
+            featKicker: 'WHY SCREENMOTE',
+            featTitle: 'Built for the living room, engineered like native hardware',
+            featDesc:
+              'Other TV launchers trap you in isolated browsers or route every tap through sluggish cloud servers. ScreenMote stays strictly on your Wi-Fi and respects your setup.',
+            f1Title: 'Keeps Your Real Chrome Logins',
+            f1Body:
+              'Never re-type passwords on a TV screen. ScreenMote launches straight inside your existing default Chrome profile—preserving Netflix, YouTube, Disney+, extensions, and open tabs without ever killing your browser.',
+            f1Tag: 'Zero sandbox profiles · Zero forced restarts',
+            f2Title: 'Zero-Cloud Local Privacy',
+            f2Body:
+              'Every cursor movement, tap, and volume command stays inside your private RFC1918 home Wi-Fi network. No cloud accounts, no external relays, no usage tracking—and sub-millisecond local response.',
+            f2Tag: 'RFC1918 LAN only · Strict Origin verification',
+            f3Title: '60fps Trackpad & Native Haptics',
+            f3Body:
+              'Precision velocity curves, single-tap click, two-finger right click, drag-to-move, dedicated thumb scroll strip, and tactile iOS CoreHaptics / Android vibration feedback on every remote interaction.',
+            f3Tag: 'Interruptible physics · Feels like a MacBook trackpad',
+            f4Title: 'Multi-Brand Smart TV & HDMI Control',
+            f4Body:
+              'Control your HDMI PC screen alongside compatible LAN Smart TVs—Android TV, Google TV, Samsung, LG, and Vestel/TiVo—with Bonjour/mDNS auto-discovery from one unified remote.',
+            f4Tag: 'PC HDMI + Standalone Smart TV remote',
+            howKicker: 'SETUP IN 30 SECONDS',
+            howTitle: 'From HDMI cable to couch control in three taps',
+            s1Title: 'Launch ScreenMote on PC or Mac',
+            s1Body:
+              'Run the lightweight local server on your HDMI-connected computer. Your 10-foot Bento TV dashboard opens cleanly inside your own browser profile.',
+            s2Title: 'Pair via QR or Bonjour Auto-Discovery',
+            s2Body:
+              'Open the iOS/Android app or scan the TV QR code with your phone camera. No account sign-up, no email verification, no cloud pairing code.',
+            s3Title: 'Glide, Scroll & Watch at 60fps',
+            s3Body:
+              'Launch streaming platforms, track episode progress, adjust system volume, and navigate like a native Smart TV—all from your palm.',
+            priceKicker: 'SIMPLE, TRANSPARENT PRICING',
+            priceTitle: 'Start free forever. Upgrade when you want multi-room & native superpowers.',
+            priceDesc:
+              'No hidden cloud fees. Purchase directly via Polar.sh, Microsoft Store, Apple App Store, or Google Play.',
+            tierFreeName: 'Free',
+            tierFreeTag: 'Everything you need for one living room PC + TV.',
+            periodForever: 'forever',
+            freeF1: '10-foot Bento TV launcher with Dark & Light themes',
+            freeF2: '60fps wireless phone trackpad & dual-mode scroll',
+            freeF3: 'Keeps your real Chrome logins & open tabs intact',
+            freeF4: 'Media playback, volume control & 1 local TV pairing',
+            ctaFree: 'Download Free',
+            badgePopular: 'Most Popular',
+            tierProName: 'Pro Annual',
+            tierProTag: 'Full native iOS/Android experience & multi-TV control.',
+            periodYear: '/ year',
+            proF1: 'Everything in Free, plus unlimited local TVs & rooms',
+            proF2: 'Standalone Smart TV LAN control (Android TV, Samsung, LG, Vestel)',
+            proF3: 'Native iOS CoreHaptics, Widgets & Share Extension',
+            proF4: 'Custom Bento shortcuts & episode progress sync',
+            ctaPro: 'Upgrade to Pro Annual',
+            badgeEarly: 'Early Bird Lifetime',
+            tierLifeName: 'Lifetime Pro',
+            tierLifeTag: 'Pay once, own forever. No subscriptions, ever.',
+            periodOnce: 'one-time',
+            lifeF1: 'All Pro features unlocked permanently',
+            lifeF2: 'Early Bird price ($12.99 vs $24.99 standard)',
+            lifeF3: 'Works across Windows, macOS, iOS & Android',
+            lifeF4: 'All v1.x & v2.x desktop & mobile updates included',
+            ctaLife: 'Claim Early Lifetime',
+            badgePolar: 'Direct Web License',
+            badgeMs: 'Windows Desktop',
+            badgeIos: 'iPhone & iPad',
+            badgeAndroid: 'Android Companion',
+            faqTitle: 'Frequently asked questions',
+            q1: 'Does ScreenMote require an internet connection or cloud account?',
+            a1: 'No. ScreenMote runs 100% locally on your home Wi-Fi network (RFC1918 LAN). There is no account creation, no cloud relay, and no analytics server watching what you watch.',
+            q2: 'Will ScreenMote close my open Chrome tabs or create a separate blank browser profile?',
+            a2: 'Never. ScreenMote explicitly forbids isolated browser profiles and never kills Chrome processes. Your existing tabs, saved passwords, Netflix/YouTube sessions, and extensions remain untouched.',
+            q3: 'Which Smart TVs and computers are supported?',
+            a3: 'Any TV or projector connected via HDMI to a Windows 10/11 or macOS computer works immediately. In addition, the mobile app supports direct local Wi-Fi control for compatible Android TV, Google TV, Samsung, LG, and Vestel/TiVo Smart TVs.',
+            q4: 'How is the native iOS/Android app different from the free mobile web remote?',
+            a4: 'The free web remote works immediately in Safari or Chrome with zero install. The native iOS/Android companion app adds native CoreHaptics / tactile feedback, instant Bonjour/mDNS auto-discovery, Home Screen Widgets, iOS Share Extension ("Send to TV"), and standalone Smart TV remote control.',
+            q5: 'How does the Early Bird Lifetime ($12.99) license work?',
+            a5: 'During launch, Early Bird supporters can unlock Lifetime Pro for a single $12.99 payment (standard price $24.99). Purchases on iOS and Android are handled securely through Apple App Store / Google Play with instant Restore Purchases; desktop licenses are issued via Polar.sh or Microsoft Store.',
+            footerTag: 'Zero-cloud local Smart TV & 60fps remote.',
+            footerSupport: 'Support',
+            footerCopy: '© 2026 ScreenMote. All rights reserved.'
+          },
+          tr: {
+            _title: "ScreenMote — Herhangi Bir PC + TV'yi Apple Kalitesinde Akıllı TV'ye Dönüştürün",
+            navFeatures: 'Özellikler',
+            navHow: 'Nasıl Çalışır',
+            navPricing: 'Fiyatlandırma',
+            navFaq: 'SSS',
+            navDownload: "ScreenMote'u Edin",
+            heroEyebrow: 'Yerel Wi-Fi · Bulutsuz Gizlilik · Windows, macOS, iOS & Android',
+            heroTitleStart: "Herhangi Bir PC + TV'yi",
+            heroTitleAccent: "Apple Kalitesinde Akıllı TV'ye Dönüştürün",
+            heroSubtitle:
+              'Ev Wi-Fi ağınızda çalışan 10-foot Bento TV arayüzü ve 60fps kablosuz telefon trackpad kumandası. Gerçek Chrome oturumlarınızı korur—bulut hesabı yok, gecikme yok.',
+            heroCtaPrimary: 'Ücretsiz Masaüstü Uygulamasını İndir',
+            heroCtaSecondary: 'Ücretsiz vs Pro Karşılaştır',
+            platWindows: 'Windows 10/11',
+            platMac: 'macOS',
+            platMobile: 'iOS & Android Uygulaması',
+            platLan: '%100 Yerel RFC1918 LAN',
+            mockNowReady: 'İZLEMEYE HAZIR · KENDİ CHROME PROFİLİNİZ',
+            mockHeroSub: 'Varsayılan Chrome oturumunuzla anında açılır',
+            mockPlaying: 'Oynatılıyor',
+            mockPaused: 'Duraklatıldı',
+            mockPhoneTitle: 'Oturma Odası TV',
+            mockTrackpadLabel: '60fps Hassas Trackpad',
+            mockTrackpadHint: 'Kaydırın ve dokunun',
+            mockBtnPlay: '⏯ Oynat / Durdur',
+            mockBtnMute: 'Sessiz',
+            mockBtnBack: 'Geri',
+            mockBtnFull: 'Tam Ekran',
+            mockBtnHome: 'Ana Ekran',
+            mockCaption:
+              'Canlı önizleme: telefon trackpad alanında gezerek TV imlecini gerçek zamanlı yönetin veya kumanda tuşlarına basın.',
+            featKicker: 'NEDEN SCREENMOTE',
+            featTitle: 'Salon için tasarlandı, donanım hassasiyetinde geliştirildi',
+            featDesc:
+              'Diğer TV arayüzleri sizi boş tarayıcılara hapseder veya her dokunuşu yavaş bulut sunucularından geçirir. ScreenMote yalnızca yerel ağınızda çalışır.',
+            f1Title: 'Gerçek Chrome Oturumlarınızı Korur',
+            f1Body:
+              'TV ekranında bir daha şifre yazmayın. ScreenMote doğrudan mevcut varsayılan Chrome profilinizde açılır; Netflix, YouTube, Disney+, eklentileriniz ve açık sekmeleriniz asla bozulmaz.',
+            f1Tag: 'Ayrı profil yok · Chrome kapatma yok',
+            f2Title: 'Bulutsuz %100 Yerel Gizlilik',
+            f2Body:
+              'Her imleç hareketi, tıklama ve ses komutu yalnızca evinizdeki RFC1918 yerel Wi-Fi ağında kalır. Hesap yok, bulut sunucusu yok, takip yok ve milisaniye altı tepki.',
+            f2Tag: 'Yalnızca yerel LAN · Katı Origin koruması',
+            f3Title: '60fps Trackpad & Yerel Haptics',
+            f3Body:
+              'Hassas ivmelenme eğrileri, tek dokunuş sol tık, iki parmak sağ tık, sürükle-bırak, başparmak kaydırma şeridi ve iOS CoreHaptics / Android titreşim geri bildirimi.',
+            f3Tag: 'Akıcı fizik · MacBook trackpad hissi',
+            f4Title: 'Çok Markalı Akıllı TV & HDMI Kontrolü',
+            f4Body:
+              'HDMI PC ekranınızla birlikte uyumlu yerel ağ Akıllı TV cihazlarını (Android TV, Google TV, Samsung, LG, Vestel/TiVo) Bonjour/mDNS keşfiyle tek kumandadan yönetin.',
+            f4Tag: 'PC HDMI + Bağımsız Akıllı TV kumandası',
+            howKicker: '30 SANİYEDE KURULUM',
+            howTitle: 'HDMI kablodan koltuk konforuna üç adım',
+            s1Title: "PC veya Mac'te ScreenMote'u Başlatın",
+            s1Body:
+              "HDMI bağlı bilgisayarınızda hafif yerel sunucuyu çalıştırın. 10-foot Bento TV ekranı kendi Chrome profilinizde temizce açılır.",
+            s2Title: 'QR Kod veya Bonjour ile Anında Eşleşin',
+            s2Body:
+              'iOS/Android uygulamasını açın ya da telefon kamerasıyla TV QR kodunu tarayın. Hesap oluşturma veya bulut kodu gerekmez.',
+            s3Title: '60fps Akıcılıkla İzleyin ve Yönetin',
+            s3Body:
+              'Platformları tek dokunuşla açın, bölüm ilerlemenizi takip edin, ses seviyesini ayarlayın ve salonunuzu avucunuzdan kontrol edin.',
+            priceKicker: 'ŞEFFAF VE ADİL FİYATLANDIRMA',
+            priceTitle: 'Sonsuza dek ücretsiz başlayın. Çoklu oda ve yerel özellikler için Pro’ya geçin.',
+            priceDesc:
+              'Gizli bulut ücreti yok. Polar.sh, Microsoft Store, Apple App Store veya Google Play üzerinden güvenle edinin.',
+            tierFreeName: 'Ücretsiz',
+            tierFreeTag: 'Tek bir salon PC + TV kurulumu için gereken her şey.',
+            periodForever: 'sonsuza dek',
+            freeF1: 'Koyu & Açık temalı 10-foot Bento TV arayüzü',
+            freeF2: '60fps kablosuz telefon trackpad ve çift modlu kaydırma',
+            freeF3: 'Gerçek Chrome oturumlarınızı ve açık sekmelerinizi korur',
+            freeF4: 'Medya, ses kontrolü ve 1 yerel TV eşleştirmesi',
+            ctaFree: 'Ücretsiz İndir',
+            badgePopular: 'En Popüler',
+            tierProName: 'Pro Yıllık',
+            tierProTag: 'Tam yerel iOS/Android deneyimi ve çoklu TV kontrolü.',
+            periodYear: '/ yıl',
+            proF1: 'Ücretsiz plandaki her şey + sınırsız yerel TV ve oda',
+            proF2: 'Bağımsız Akıllı TV LAN kontrolü (Android TV, Samsung, LG, Vestel)',
+            proF3: 'Yerel iOS CoreHaptics, Widgetlar ve Paylaşım Uzantısı',
+            proF4: 'Özel Bento kısayolları ve bölüm takip senkronizasyonu',
+            ctaPro: "Pro Yıllık'a Yükselt",
+            badgeEarly: 'Erken Erişim Ömür Boyu',
+            tierLifeName: 'Ömür Boyu Pro',
+            tierLifeTag: 'Tek sefer ödeyin, sonsuza dek sahip olun. Abonelik yok.',
+            periodOnce: 'tek sefer',
+            lifeF1: 'Tüm Pro özellikler kalıcı olarak açılır',
+            lifeF2: 'Erken Erişim fiyatı ($24.99 yerine $12.99)',
+            lifeF3: 'Windows, macOS, iOS ve Android cihazlarda geçerli',
+            lifeF4: 'Tüm v1.x ve v2.x masaüstü & mobil güncellemeleri dahil',
+            ctaLife: 'Erken Ömür Boyu Al',
+            badgePolar: 'Doğrudan Web Lisansı',
+            badgeMs: 'Windows Masaüstü',
+            badgeIos: 'iPhone & iPad',
+            badgeAndroid: 'Android Uygulaması',
+            faqTitle: 'Sıkça sorulan sorular',
+            q1: 'ScreenMote internet bağlantısı veya bulut hesabı gerektirir mi?',
+            a1: 'Hayır. ScreenMote tamamen ev Wi-Fi ağınızda (RFC1918 LAN) çalışır. Hesap oluşturma, bulut sunucusu veya izleme alışkanlıklarınızı takip eden analitik yoktur.',
+            q2: 'Açık Chrome sekmelerimi kapatır mı veya ayrı bir boş profil açar mı?',
+            a2: 'Asla. ScreenMote izole tarayıcı profillerini ve Chrome süreçlerini zorla kapatmayı kesinlikle yasaklar. Açık sekmeleriniz, kayıtlı şifreleriniz ve Netflix/YouTube oturumlarınız aynen kalır.',
+            q3: 'Hangi Akıllı TV ve bilgisayarlar destekleniyor?',
+            a3: 'Windows 10/11 veya macOS bilgisayarınıza HDMI ile bağlı tüm TV ve projektörler anında çalışır. Ayrıca mobil uygulama uyumlu Android TV, Google TV, Samsung, LG ve Vestel/TiVo cihazlarını yerel Wi-Fi üzerinden kontrol eder.',
+            q4: 'Yerel iOS/Android uygulamasının ücretsiz web kumandadan farkı nedir?',
+            a4: 'Ücretsiz web kumanda kurulumsuz olarak Safari veya Chrome üzerinden hemen çalışır. Yerel iOS/Android uygulaması ise CoreHaptics titreşim geri bildirimi, Bonjour/mDNS otomatik keşif, Ana Ekran Widgetları, Paylaşım Uzantısı ve bağımsız Akıllı TV kontrolü ekler.',
+            q5: 'Erken Erişim Ömür Boyu ($12.99) lisansı nasıl çalışır?',
+            a5: 'Lansman döneminde tek seferlik $12.99 ödeme ile (standart $24.99) tüm Pro özelliklere kalıcı olarak sahip olabilirsiniz. iOS ve Android satın alımları Apple App Store / Google Play üzerinden "Satın Alımları Geri Yükle" destekli işlenir; masaüstü lisansları Polar.sh veya Microsoft Store üzerinden verilir.',
+            footerTag: 'Bulutsuz yerel Akıllı TV ve 60fps kumanda.',
+            footerSupport: 'Destek',
+            footerCopy: '© 2026 ScreenMote. Tüm hakları saklıdır.'
+          }
+        };
+
+        var currentLang = 'en';
+        try {
+          var savedLang = localStorage.getItem('screenmote-lang');
+          if (savedLang === 'en' || savedLang === 'tr') {
+            currentLang = savedLang;
+          } else if (navigator.language && navigator.language.toLowerCase().indexOf('tr') === 0) {
+            currentLang = 'tr';
+          }
+        } catch (e) {}
+
+        var isPlaying = true;
+        var volume = 64;
+        var isMuted = false;
+        var osdTimer = null;
+
+        function applyLanguage(lang) {
+          currentLang = lang === 'tr' ? 'tr' : 'en';
+          var strings = DICT[currentLang];
+          document.documentElement.lang = currentLang;
+          document.title = strings._title;
+
+          var nodes = document.querySelectorAll('[data-i18n]');
+          for (var i = 0; i < nodes.length; i++) {
+            var key = nodes[i].getAttribute('data-i18n');
+            if (key && strings[key]) {
+              nodes[i].textContent = strings[key];
+            }
+          }
+
+          var playBadge = document.getElementById('tv-play-badge');
+          if (playBadge) {
+            playBadge.textContent = isPlaying ? strings.mockPlaying : strings.mockPaused;
+          }
+
+          var langBtns = document.querySelectorAll('[data-lang-btn]');
+          for (var j = 0; j < langBtns.length; j++) {
+            var b = langBtns[j];
+            b.setAttribute('aria-pressed', b.getAttribute('data-lang-btn') === currentLang ? 'true' : 'false');
+          }
+
+          try {
+            localStorage.setItem('screenmote-lang', currentLang);
+          } catch (e) {}
+        }
+
+        document.querySelectorAll('[data-lang-btn]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            applyLanguage(btn.getAttribute('data-lang-btn'));
+          });
+        });
+
+        /* === 2. DARK / LIGHT THEME TOGGLE SYNCED WITH OS === */
+        var themeBtn = document.getElementById('theme-toggle');
+        var themeIcon = document.getElementById('theme-icon');
+
+        function getEffectiveTheme() {
+          var explicit = document.documentElement.getAttribute('data-theme');
+          if (explicit === 'dark' || explicit === 'light') return explicit;
+          return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+
+        function syncThemeIcon() {
+          var dark = getEffectiveTheme() === 'dark';
+          if (themeIcon) {
+            themeIcon.innerHTML = dark
+              ? '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>'
+              : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+          }
+        }
+
+        if (themeBtn) {
+          themeBtn.addEventListener('click', function () {
+            var next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+            var osDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var osTheme = osDark ? 'dark' : 'light';
+
+            if (next === osTheme) {
+              document.documentElement.removeAttribute('data-theme');
+              try { localStorage.removeItem('screenmote-theme'); } catch (e) {}
+            } else {
+              document.documentElement.setAttribute('data-theme', next);
+              try { localStorage.setItem('screenmote-theme', next); } catch (e) {}
+            }
+            syncThemeIcon();
+          });
+        }
+        syncThemeIcon();
+
+        /* === 3. INTERACTIVE 10-FOOT TV + 60FPS PHONE TRACKPAD MOCKUP === */
+        var tvScreen = document.getElementById('tv-screen');
+        var tvCursor = document.getElementById('tv-cursor');
+        var trackpad = document.getElementById('mock-trackpad');
+        var glow = document.getElementById('trackpad-glow');
+        var tiles = Array.prototype.slice.call(document.querySelectorAll('.tv-tile'));
+        var heroTitle = document.getElementById('tv-hero-title');
+        var heroSub = document.getElementById('tv-hero-sub');
+        var playBadge = document.getElementById('tv-play-badge');
+        var volPill = document.getElementById('tv-vol-pill');
+        var osd = document.getElementById('tv-osd');
+        var osdLabel = document.getElementById('tv-osd-label');
+        var osdFill = document.getElementById('tv-osd-fill');
+
+        var cursorX = 0.52;
+        var cursorY = 0.58;
+        var focusedIndex = 0;
+
+        function showOsd(label, pct) {
+          if (!osd || !osdLabel || !osdFill) return;
+          osdLabel.textContent = label;
+          osdFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+          osd.classList.add('is-visible');
+          clearTimeout(osdTimer);
+          osdTimer = setTimeout(function () {
+            osd.classList.remove('is-visible');
+          }, 1400);
+        }
+
+        function activateTile(index) {
+          var tile = tiles[index];
+          if (!tile) return;
+          tiles.forEach(function (t, idx) {
+            t.classList.toggle('is-active', idx === index);
+            t.classList.toggle('is-focused', idx === index);
+          });
+          focusedIndex = index;
+          if (heroTitle) heroTitle.textContent = tile.getAttribute('data-title') || '';
+          if (heroSub) heroSub.textContent = tile.getAttribute('data-sub') || '';
+          isPlaying = true;
+          if (playBadge) playBadge.textContent = DICT[currentLang].mockPlaying;
+        }
+
+        function renderCursor() {
+          if (!tvScreen || !tvCursor) return;
+          var rect = tvScreen.getBoundingClientRect();
+          var px = Math.max(14, Math.min(rect.width - 24, cursorX * rect.width));
+          var py = Math.max(14, Math.min(rect.height - 24, cursorY * rect.height));
+          tvCursor.style.transform = 'translate3d(' + px + 'px, ' + py + 'px, 0)';
+
+          // Highlight whichever TV tile sits beneath the cursor
+          var screenX = rect.left + px;
+          var screenY = rect.top + py;
+          tiles.forEach(function (tile, idx) {
+            var r = tile.getBoundingClientRect();
+            var hit = screenX >= r.left && screenX <= r.right && screenY >= r.top && screenY <= r.bottom;
+            tile.classList.toggle('is-focused', hit);
+            if (hit) focusedIndex = idx;
+          });
+        }
+
+        tiles.forEach(function (tile, idx) {
+          tile.addEventListener('click', function () {
+            activateTile(idx);
+          });
+        });
+
+        if (trackpad) {
+          var updateFromPointer = function (e) {
+            var r = trackpad.getBoundingClientRect();
+            var nx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+            var ny = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+            cursorX = nx;
+            cursorY = ny;
+            if (glow) {
+              glow.style.left = nx * 100 + '%';
+              glow.style.top = ny * 100 + '%';
+            }
+            renderCursor();
+          };
+
+          trackpad.addEventListener('pointerenter', function (e) {
+            trackpad.classList.add('is-engaged');
+            updateFromPointer(e);
+          });
+          trackpad.addEventListener('pointermove', function (e) {
+            trackpad.classList.add('is-engaged');
+            updateFromPointer(e);
+          });
+          trackpad.addEventListener('pointerleave', function () {
+            trackpad.classList.remove('is-engaged');
+          });
+          trackpad.addEventListener('pointerdown', function (e) {
+            trackpad.classList.add('is-engaged');
+            updateFromPointer(e);
+            if (tvCursor) tvCursor.classList.add('is-clicking');
+            activateTile(focusedIndex);
+            setTimeout(function () {
+              if (tvCursor) tvCursor.classList.remove('is-clicking');
+            }, 140);
+          });
+        }
+
+        function updateVolume(delta) {
+          isMuted = false;
+          volume = Math.max(0, Math.min(100, volume + delta));
+          var label = 'VOL ' + volume + '%';
+          if (volPill) volPill.textContent = label;
+          showOsd(label, volume);
+        }
+
+        var playBtn = document.getElementById('mock-play-btn');
+        if (playBtn) {
+          playBtn.addEventListener('click', function () {
+            isPlaying = !isPlaying;
+            var status = isPlaying ? DICT[currentLang].mockPlaying : DICT[currentLang].mockPaused;
+            if (playBadge) playBadge.textContent = status;
+            showOsd(status, isPlaying ? 100 : 25);
+          });
+        }
+
+        var volDown = document.getElementById('mock-vol-down');
+        if (volDown) volDown.addEventListener('click', function () { updateVolume(-8); });
+
+        var volUp = document.getElementById('mock-vol-up');
+        if (volUp) volUp.addEventListener('click', function () { updateVolume(8); });
+
+        var muteBtn = document.getElementById('mock-mute');
+        if (muteBtn) {
+          muteBtn.addEventListener('click', function () {
+            isMuted = !isMuted;
+            var label = isMuted ? 'MUTED' : 'VOL ' + volume + '%';
+            if (volPill) volPill.textContent = label;
+            showOsd(label, isMuted ? 0 : volume);
+          });
+        }
+
+        var homeBtn = document.getElementById('mock-home');
+        if (homeBtn) {
+          homeBtn.addEventListener('click', function () {
+            activateTile(0);
+            showOsd('HOME', 100);
+          });
+        }
+
+        var backBtn = document.getElementById('mock-back');
+        if (backBtn) {
+          backBtn.addEventListener('click', function () {
+            activateTile((focusedIndex + tiles.length - 1) % tiles.length);
+          });
+        }
+
+        var fullBtn = document.getElementById('mock-full');
+        if (fullBtn) {
+          fullBtn.addEventListener('click', function () {
+            showOsd('4K FULLSCREEN', 100);
+          });
+        }
+
+        applyLanguage(currentLang);
+        window.addEventListener('resize', renderCursor);
+        requestAnimationFrame(renderCursor);
+      })();
+    </script>
+  </body>
+</html>
