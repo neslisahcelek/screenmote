@@ -91,6 +91,7 @@ jobs:
         run: cargo test --locked || cargo test
 
       - name: Build Tauri release bundle
+        shell: bash
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -98,7 +99,14 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: npx -y @tauri-apps/cli@^2 build --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}
+        run: |
+          # Unset empty Apple signing secrets so Tauri v2 skips PKCS#12 import for unsigned beta builds
+          for var in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!var:-}" ]; then
+              unset "$var"
+            fi
+          done
+          npx -y @tauri-apps/cli@^2 build --target ${{ matrix.tauri_target }} --bundles ${{ matrix.bundles }}
 
       - name: Package Microsoft Store MSIX (Windows)
         if: matrix.platform == 'windows-latest'
